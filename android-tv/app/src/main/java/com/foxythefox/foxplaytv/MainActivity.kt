@@ -29,7 +29,7 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private val handler = Handler(Looper.getMainLooper())
     private val foxPlayUrl = "https://foxplay-portable.onrender.com/"
-    private var pageLoaded = false
+    private var pageCheckGeneration = 0
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,8 +41,9 @@ class MainActivity : Activity() {
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         )
 
-        val root = FrameLayout(this)
-        root.setBackgroundColor(Color.rgb(6, 16, 29))
+        val root = FrameLayout(this).apply {
+            setBackgroundColor(Color.rgb(6, 16, 29))
+        }
 
         webView = WebView(this).apply {
             setBackgroundColor(Color.rgb(6, 16, 29))
@@ -59,6 +60,7 @@ class MainActivity : Activity() {
             settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
+            settings.setSupportMultipleWindows(false)
 
             webChromeClient = object : WebChromeClient() {
                 override fun onConsoleMessage(message: ConsoleMessage): Boolean {
@@ -77,42 +79,14 @@ class MainActivity : Activity() {
                 }
 
                 override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                    pageLoaded = false
+                    pageCheckGeneration++
                     showLoading()
                     super.onPageStarted(view, url, favicon)
                 }
 
-                override fun onPageCommitVisible(view: WebView, url: String) {
-                    pageLoaded = true
-                    super.onPageCommitVisible(view, url)
-                }
-
                 override fun onPageFinished(view: WebView, url: String) {
                     super.onPageFinished(view, url)
-                    view.evaluateJavascript(
-                        "(function(){" +
-                        "var s=document.getElementById('foxplay-tv-focus-style');" +
-                        "if(!s){s=document.createElement('style');s.id='foxplay-tv-focus-style';" +
-                        "s.textContent=':focus{outline:3px solid #25e0f3!important;outline-offset:4px}button,a,input,[role=button],.game,.tab{scroll-margin:24px}';" +
-                        "document.head.appendChild(s);}" +
-                        "document.querySelectorAll('button,a,input,[role=button],.game,.tab').forEach(function(e){" +
-                        "if(!e.hasAttribute('tabindex')&&!e.matches('button,a,input'))e.setAttribute('tabindex','0');});" +
-                        "return !!(document.getElementById('app') && document.getElementById('app').children.length);" +
-                        "})()"
-                    ) { result ->
-                        handler.postDelayed({
-                            if (isFinishing || isDestroyed) return@postDelayed
-                            if (result == "true") {
-                                hideOverlay()
-                                webView.requestFocus()
-                            } else {
-                                showError(
-                                    "FoxPlay did not start",
-                                    "The website opened, but its interface did not initialize. Check the connection and try again."
-                                )
-                            }
-                        }, 700)
-                    }
+                    checkPageReady(pageCheckGeneration, 0)
                 }
 
                 override fun onReceivedError(
@@ -191,6 +165,43 @@ class MainActivity : Activity() {
         loadFoxPlay()
     }
 
+    private fun checkPageReady(generation: Int, attempt: Int) {
+        if (isFinishing || isDestroyed || generation != pageCheckGeneration) return
+        val script = """
+            (function() {
+              var app = document.getElementById('app');
+              if (!app || !app.children.length) return false;
+              var style = document.getElementById('foxplay-tv-focus-style');
+              if (!style) {
+                style = document.createElement('style');
+                style.id = 'foxplay-tv-focus-style';
+                style.textContent = ':focus{outline:3px solid #25e0f3!important;outline-offset:4px}button,a,input,[role=button],.game,.tab{scroll-margin:24px}';
+                document.head.appendChild(style);
+              }
+              app.querySelectorAll('button,a,input,[role=button],.game,.tab').forEach(function(e) {
+                if (!e.hasAttribute('tabindex') && !e.matches('button,a,input')) e.setAttribute('tabindex','0');
+              });
+              var first = app.querySelector('button,a,input,[tabindex="0"]');
+              if (first && !app.contains(document.activeElement)) first.focus();
+              return true;
+            })()
+        """.trimIndent()
+        webView.evaluateJavascript(script) { result ->
+            if (isFinishing || isDestroyed || generation != pageCheckGeneration) return@evaluateJavascript
+            if (result == "true") {
+                hideOverlay()
+                webView.requestFocus()
+            } else if (attempt < 40) {
+                handler.postDelayed({ checkPageReady(generation, attempt + 1) }, 500)
+            } else {
+                showError(
+                    "FoxPlay didn't start",
+                    "The page loaded, but its interface stayed empty. Reload the website or check the TV's WebView/internet connection."
+                )
+            }
+        }
+    }
+
     private fun showLoading() {
         overlay.visibility = View.VISIBLE
         progress.visibility = View.VISIBLE
@@ -213,7 +224,7 @@ class MainActivity : Activity() {
     }
 
     private fun loadFoxPlay() {
-        pageLoaded = false
+        pageCheckGeneration++
         showLoading()
         webView.stopLoading()
         webView.loadUrl(foxPlayUrl)
