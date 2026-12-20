@@ -120,8 +120,8 @@ class MainActivity : Activity() {
         row.addView(actions)
         controls.addView(row, params(top = 28, bottom = 18))
         val meta = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        meta.addView(actionButton("SELECT") { setKey("SELECT", true) }, LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 6 })
-        meta.addView(actionButton("START / PAUSE") { setKey("START", true) }, LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 6 })
+        meta.addView(touchButton("SELECT", "SELECT", false), LinearLayout.LayoutParams(0, 52, 1f).apply { marginEnd = 6 })
+        meta.addView(touchButton("START", "START", false), LinearLayout.LayoutParams(0, 52, 1f).apply { marginStart = 6 })
         controls.addView(meta)
         content.addView(controls, params(top = 16))
         content.addView(label("Keep this app open while playing. The controller connects to your FoxPlay TV session over the internet.", Color.GRAY, 11f).apply { setPadding(4, 22, 4, 12) })
