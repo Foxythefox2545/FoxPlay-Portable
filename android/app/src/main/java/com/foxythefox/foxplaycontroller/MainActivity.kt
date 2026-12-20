@@ -236,3 +236,5 @@ class MainActivity : Activity() {
 }
 
 // Keep this Android source change as the build trigger for the corrected SDK workflow.
+
+// Trigger a fresh APK build using the corrected SDK installation step.
