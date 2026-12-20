@@ -8,8 +8,3 @@ services:
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
-    envVars:
-      - key: FOXPLAY_DB_SCHEMA
-        value: foxplay
-      - key: DATABASE_URL
-        sync: false
