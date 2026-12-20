@@ -3,7 +3,13 @@ services:
     name: foxplay-portable
     runtime: node
     plan: free
+    region: frankfurt
     buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /health
     autoDeploy: true
+    envVars:
+      - key: FOXPLAY_DB_SCHEMA
+        value: foxplay
+      - key: DATABASE_URL
+        sync: false
