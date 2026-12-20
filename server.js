@@ -4,6 +4,7 @@ const path = require("path");
 const { Server } = require("socket.io");
 const QRCode = require("qrcode");
 const crypto = require("crypto");
+const { initializeDatabase, databaseStatus, saveProfile, readProfile } = require("./database");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -12,8 +13,31 @@ const io = new Server(server, { cors: { origin: true } });
 const PORT = process.env.PORT || 3000;
 const rooms = new Map();
 
+app.use(express.json({ limit: "256kb" }));
 app.use(express.static(path.join(__dirname, "public")));
-app.get("/health", (_req, res) => res.json({ ok: true, service: "FoxPlay Portable" }));
+app.get("/health", (_req, res) => res.json({ ok: true, service: "FoxPlay Portable", database: databaseStatus().connected ? "connected" : "not_configured" }));
+app.get("/api/db-status", (_req, res) => res.json(databaseStatus()));
+app.post("/api/profiles", async (req, res) => {
+  try {
+    const profileId = String(req.body?.profileId || crypto.randomUUID()).slice(0, 80);
+    const username = String(req.body?.username || "Player").trim().slice(0, 20) || "Player";
+    const avatar = String(req.body?.avatar || "🦊").slice(0, 16);
+    const color = String(req.body?.color || "#18d8f2").slice(0, 32);
+    const profile = await saveProfile({ profileId, username, avatar, color });
+    res.json({ ok: true, profile });
+  } catch (error) {
+    res.status(503).json({ ok: false, error: "Profile storage is unavailable. Check the FoxPlay database connection." });
+  }
+});
+app.get("/api/profiles/:profileId", async (req, res) => {
+  try {
+    const profile = await readProfile(String(req.params.profileId).slice(0, 80));
+    if (!profile) return res.status(404).json({ error: "Profile not found" });
+    res.json({ ok: true, profile });
+  } catch {
+    res.status(503).json({ ok: false, error: "Profile storage is unavailable." });
+  }
+});
 app.get("/api/room/:code/qr", async (req, res) => {
   const code = String(req.params.code || "").toUpperCase();
   const url = `${req.protocol}://${req.get("host")}/controller?room=${encodeURIComponent(code)}`;
@@ -63,7 +87,8 @@ io.on("connection", (socket) => {
       id: socket.id,
       name: String(profile?.name || "Player").slice(0, 20),
       avatar: String(profile?.avatar || "🦊").slice(0, 8),
-      color: String(profile?.color || "#16d9f5").slice(0, 20)
+      color: String(profile?.color || "#16d9f5").slice(0, 20),
+      profileId: String(profile?.profileId || "").slice(0, 80)
     };
     room.players.set(socket.id, player);
     socket.join(code);
@@ -114,4 +139,7 @@ io.on("connection", (socket) => {
   });
 });
 
-server.listen(PORT, () => console.log(`FoxPlay Portable listening on ${PORT}`));
+initializeDatabase()
+  .then(status => console.log("FoxPlay database:", status.connected ? "connected (" + status.schema + ")" : "not configured"))
+  .catch(error => console.error("FoxPlay database initialization failed:", error.message))
+  .finally(() => server.listen(PORT, () => console.log(`FoxPlay Portable listening on ${PORT}`)));
