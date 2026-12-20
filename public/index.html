@@ -61,10 +61,10 @@ renderPlayers();
 function renderTv(){if(state.route!='/tv')return;const img=document.getElementById('qrImg');if(img&&state.qr)img.src=state.qr;renderPlayers()}
 function renderPlayers(){
  const list=document.getElementById('playersList');if(!list)return;
- list.innerHTML=state.players.map(p=>'<div class="player"><div class="avatar">'+esc(p.avatar)+'</div><div><strong>'+esc(p.name)+'</strong><small>Controller connected</small></div><button data-select="'+esc(p.id)+'">'+(state.selected===p.id?'SELECTED':'SELECT')+'</button></div>').join('');
+ list.innerHTML=state.players.map(p=>'<div class="player"><div class="avatar">'+esc(p.avatar)+'</div><div><strong>'+esc(p.name)+'</strong><small>Controller connected</small></div><button data-select="'+esc(p.id)+'">ENTER →</button></div>').join('');
  document.getElementById('emptyPlayers').classList.toggle('hidden',state.players.length>0);
  const next=document.getElementById('continuePlay');next.disabled=!state.players.length;
- list.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{state.selected=b.dataset.select;socket.emit('profile:select',{playerId:state.selected});renderPlayers();toast('Profile selected')});
+ list.querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{state.selected=b.dataset.select;socket.emit('profile:select',{playerId:state.selected});go('/play')});
 }
 function controller(){
  const room=state.room||'';
