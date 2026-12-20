@@ -139,7 +139,7 @@ function runNeon(){
  }draw();
 }
 socket.on('room:update',data=>{state.players=data.players||[];if(state.route==='/tv')renderPlayers()});
-socket.on('player:connected',p=>{toast(p.name+' connected!');state.players.push(p);if(state.route==='/tv')renderPlayers()});
+socket.on('player:connected',p=>{toast(p.name+' connected!')});
 socket.on('profile:selected',data=>{state.selected=data.playerId});
 socket.on('room:closed',()=>{state.connected=false;toast('TV session ended.')});
 socket.on('controller:input',input=>{state.keys=new Set(input.buttons||[]);if(input.x<-.2)state.keys.add('LEFT');if(input.x>.2)state.keys.add('RIGHT');if(input.y<-.2)state.keys.add('UP');if(input.y>.2)state.keys.add('DOWN')});
