@@ -1,0 +1,16 @@
+{
+  "name": "foxplay-portable",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A TV-first browser gaming platform with phone controllers.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  }
+}
