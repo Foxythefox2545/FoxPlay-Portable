@@ -2,7 +2,7 @@
 
 FoxPlay Portable is a TV-first browser gaming platform. Open it on a TV, create a room, scan the QR code with a phone, choose a player profile, and use the phone as a wireless controller.
 
-## Included in this first prototype
+## Included
 
 - TV-first home screen and game library
 - Realtime room creation with short pairing codes
@@ -12,7 +12,7 @@ FoxPlay Portable is a TV-first browser gaming platform. Open it on a TV, create 
 - Original Fox Dash 2D canvas game
 - Neon Drift animated 3D-inspired showcase
 - Socket.IO controller input relay
-- Responsive dark navy / electric cyan interface
+- PostgreSQL profile storage in its own `foxplay` schema
 
 ## Run locally
 
@@ -23,7 +23,12 @@ npm install
 npm start
 ```
 
-Open `http://localhost:3000` on the TV/computer. On phones connected to the same Wi-Fi, open the computer's LAN IP address followed by `/controller` and enter the TV room code. Do not use `localhost` on a separate phone.
+Without `DATABASE_URL`, the app runs in local-profile mode. To enable PostgreSQL storage, set:
+
+- `DATABASE_URL`: the private/internal connection string for the Render Postgres instance
+- `FOXPLAY_DB_SCHEMA=foxplay`
+
+The app creates its own `foxplay` schema and tables on startup. It does not modify FoxChat's existing `public` tables.
 
 ## Routes
 
@@ -31,11 +36,24 @@ Open `http://localhost:3000` on the TV/computer. On phones connected to the same
 - `/tv` — TV pairing session
 - `/controller` — phone controller
 - `/play` — game library and player
+- `/api/db-status` — database connection status (never returns credentials)
+- `/health` — Render health check
 
 ## Deploy on Render
 
-The repository includes `render.yaml`. In Render, create a Blueprint from this repository and deploy the `foxplay-portable` web service. Render will install dependencies and run `npm start`.
+The repository includes `render.yaml` for a Frankfurt web service. Set `DATABASE_URL` in the Render Dashboard using the **Internal Database URL** from the existing `foxchat-db` database. Do not put that secret in GitHub or share it in chat.
+
+## Database layout
+
+FoxPlay uses a separate PostgreSQL schema named `foxplay` inside the existing database. It creates:
+
+- `profiles` — player display profiles
+- `game_saves` — per-game save data
+- `achievements` — unlocked achievements
+- `player_stats` — per-game statistics
+
+FoxChat's existing `public` schema remains untouched.
 
 ## Prototype limitations
 
-Rooms and connected players are stored in server memory, so they reset when the service restarts. This prototype does not yet include permanent online accounts, cloud saves, a store, or a full 3D game engine. Neon Drift is a 3D-inspired animated showcase. Browser vibration support depends on the phone and browser.
+Rooms and connected-player presence are stored in server memory and reset when the service restarts. Profile storage is persistent when FoxDB is connected. This prototype does not yet include permanent authenticated accounts, a store, or a full 3D game engine. Neon Drift is a 3D-inspired animated showcase. Browser vibration support depends on the phone and browser.
