@@ -5,6 +5,10 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/build-controller-apk.yml"
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,13 +30,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
-      - name: Build debug APK
+      - name: Build APK
         working-directory: android
-        run: gradle assembleDebug
+        run: gradle --no-daemon clean assembleDebug
+      - name: Verify APK exists and calculate SHA-256
+        shell: bash
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          sha256sum "$APK" | tee android/app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: FoxPlay-Controller-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
