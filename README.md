@@ -1,6 +1,6 @@
-# FoxPlay Portable
+# FoxPlay
 
-FoxPlay Portable is a TV-first browser gaming platform. Open it on a TV, create a room, scan the QR code with a phone, choose a player profile, and use the phone as a wireless controller.
+FoxPlay is a TV-first browser gaming platform. Open it on a TV, create a room, scan the QR code with a phone, choose a player profile, and use the phone as a wireless controller.
 
 ## Included
 
