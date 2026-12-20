@@ -9,7 +9,7 @@ const server=http.createServer(app);
 const io=new Server(server,{cors:{origin:true},pingInterval:25000,pingTimeout:20000});
 const PORT=process.env.PORT||3000,rooms=new Map();
 app.use(express.static(path.join(__dirname,"public")));
-app.get("/health",(_req,res)=>res.json({ok:true,service:"FoxPlay Portable",database:"local-only"}));
+app.get("/health",(_req,res)=>res.json({ok:true,service:"FoxPlay",database:"local-only"}));
 app.get("/api/room/:code/qr",async(req,res)=>{const code=String(req.params.code||"").toUpperCase();const url=`${req.protocol}://${req.get("host")}/controller?room=${encodeURIComponent(code)}`;try{res.json({url,qr:await QRCode.toDataURL(url,{width:360,margin:1,color:{dark:"#071426",light:"#ffffff"}})})}catch{res.status(500).json({error:"Could not create QR code"})}});
 app.get(["/tv","/controller","/play"],(_req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
 function roomState(code){if(!rooms.has(code))rooms.set(code,{players:new Map(),tv:null,createdAt:Date.now()});return rooms.get(code)}
@@ -21,4 +21,4 @@ io.on("connection",socket=>{
  socket.on("player:input",input=>{const room=rooms.get(socket.data.room);if(!room||socket.data.role!=="player"||!room.tv)return;const safe={x:Math.max(-1,Math.min(1,Number(input?.x)||0)),y:Math.max(-1,Math.min(1,Number(input?.y)||0)),buttons:Array.isArray(input?.buttons)?input.buttons.filter(v=>["A","B","X","Y","START","SELECT","UP","DOWN","LEFT","RIGHT","SPACE","W","S","D"].includes(v)).slice(0,12):[]};io.to(room.tv).emit("controller:input",{playerId:socket.id,...safe})});
  socket.on("disconnect",()=>{const code=socket.data.room,room=rooms.get(code);if(!room)return;if(socket.data.role==="tv"&&room.tv===socket.id){io.to(code).emit("room:closed");rooms.delete(code);return}room.players.delete(socket.id);broadcast(code)});
 });
-server.listen(PORT,()=>console.log(`FoxPlay Portable listening on ${PORT}`));
+server.listen(PORT,()=>console.log(`FoxPlay listening on ${PORT}`));
