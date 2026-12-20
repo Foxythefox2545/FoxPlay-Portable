@@ -189,6 +189,7 @@ class MainActivity : Activity() {
             background = rounded(if (round) Color.rgb(24,62,88) else Color.rgb(20,48,70), if (round) 48 else 15)
             isClickable = true
             isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(58, 58)
         }
         button.setOnTouchListener { _, event ->
             when (event.action) {
