@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "android-tv/**"
+      - "public/index.html"
       - ".github/workflows/build-android-tv.yml"
 permissions:
   contents: read
@@ -18,6 +19,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Validate FoxPlay website JavaScript
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path("public/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script type="module">([\\s\\S]*?)</script>', html)
+          if len(scripts) != 1:
+              raise SystemExit(f"Expected exactly one app module script, found {len(scripts)}")
+          Path("/tmp/foxplay-web.mjs").write_text(scripts[0], encoding="utf-8")
+          PY
+          node --check /tmp/foxplay-web.mjs
       - name: Install Android SDK packages
         shell: bash
         run: |
