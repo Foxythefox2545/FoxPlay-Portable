@@ -234,3 +234,5 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 }
+
+// Keep this Android source change as the build trigger for the corrected SDK workflow.
