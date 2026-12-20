@@ -75,14 +75,16 @@ function joinRoom(){
  const code=document.getElementById('joinCode').value.trim().toUpperCase();
  const name=document.getElementById('playerName').value.trim()||'Player';
  if(!code)return toast('Enter the TV room code first.');
- const profile={name,avatar:state.profile?.avatar||'🦊',color:state.profile?.color||'#18d8f2'};
+ const profile={profileId:state.profile?.profileId||'',name,avatar:state.profile?.avatar||'🦊',color:state.profile?.color||'#18d8f2'};
  socket.emit('room:join',{code,profile},result=>{
   if(!result?.ok)return toast(result?.error||'Could not connect.');
   state.room=code;state.connected=true;state.profile=profile;localStorage.setItem('foxplay-profile',JSON.stringify(profile));
   document.getElementById('joinForm').classList.add('hidden');document.getElementById('remote').classList.remove('hidden');
   document.getElementById('remoteName').textContent=name;
   document.getElementById('connectionLabel').textContent='CONNECTED';document.getElementById('connectionDot').style.background='var(--green)';
-  toast('Controller connected! You can play now.');
+  fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({profileId:profile.profileId,username:name,avatar:profile.avatar,color:profile.color})})
+   .then(r=>r.json()).then(data=>{if(data.ok&&data.profile){state.profile={...profile,profileId:data.profile.profile_id};localStorage.setItem('foxplay-profile',JSON.stringify(state.profile));toast('Controller connected · FoxDB profile saved');}else toast('Controller connected · local profile mode');})
+   .catch(()=>toast('Controller connected · local profile mode'));
  });
 }
 function sendInput(){if(!state.connected)return;socket.emit('player:input',{x:0,y:0,buttons:[...state.keys]})}
@@ -141,7 +143,7 @@ socket.on('player:connected',p=>{toast(p.name+' connected!');state.players.push(
 socket.on('profile:selected',data=>{state.selected=data.playerId});
 socket.on('room:closed',()=>{state.connected=false;toast('TV session ended.')});
 socket.on('controller:input',input=>{state.keys=new Set(input.buttons||[]);if(input.x<-.2)state.keys.add('LEFT');if(input.x>.2)state.keys.add('RIGHT');if(input.y<-.2)state.keys.add('UP');if(input.y>.2)state.keys.add('DOWN')});
-function render(){if(animationId)cancelAnimationFrame(animationId);if(state.route==='/controller'){controller();bindControls()}else if(state.route==='/tv'){tv()}else if(state.route==='/play'){play()}else{state.route='/';home()}}
+function render(){if(animationId)cancelAnimationFrame(animationId);if(state.route==='/controller'){controller();bindControls()}else if(state.route==='/tv'){tv()}else if(state.route==='/play'){play()}else{state.route='/';home()}fetch('/api/db-status').then(r=>r.json()).then(s=>{const el=document.getElementById('statusText');if(el)el.textContent=s.connected?'ONLINE · FOXDB CONNECTED':'ONLINE · LOCAL PROFILE MODE'}).catch(()=>{});}
 render();
 })();
 </script>
