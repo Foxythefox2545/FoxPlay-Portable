@@ -57,3 +57,15 @@ FoxChat's existing `public` schema remains untouched.
 ## Prototype limitations
 
 Rooms and connected-player presence are stored in server memory and reset when the service restarts. Profile storage is persistent when FoxDB is connected. This prototype does not yet include permanent authenticated accounts, a store, or a full 3D game engine. Neon Drift is a 3D-inspired animated showcase. Browser vibration support depends on the phone and browser.
+
+## FoxPlay OS browser preview
+
+A separate concept preview of the FoxPlay console OS is included at `public/os-preview/index.html`.
+
+- Open the deployed app at `/os-preview/` to try the browser preview.
+- The startup sequence uses a futuristic cyan animation and a synthesized soft electronic tone. It cannot be skipped.
+- The Game Library has a **＋ Install .lng game** button.
+- The installer validates a ZIP-based `.lng` package containing `manifest.json` and `main.foxs`, then stores it in the browser's IndexedDB.
+
+This is a browser UI prototype, not a bootable OS. Imported game packages are stored and listed but are not executed by this preview. The OS preview is separate from the existing TV-first FoxPlay app routes.
+
